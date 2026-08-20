@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "update-active-etf-feed.yml"
+GITIGNORE = ROOT / ".gitignore"
 
 
 class GitHubWorkflowContractTests(unittest.TestCase):
@@ -33,6 +34,16 @@ class GitHubWorkflowContractTests(unittest.TestCase):
         self.assertIn('cron: "47 21 * * 1-5"', text)
         self.assertIn("group: active-etf-daily-update", text)
         self.assertIn("cancel-in-progress: false", text)
+
+    def test_runtime_dispatch_files_are_not_tracked(self) -> None:
+        ignored = {
+            line.strip()
+            for line in GITIGNORE.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        }
+
+        self.assertIn("output/report_state.json", ignored)
+        self.assertIn("output/ai_dispatch.json", ignored)
 
 
 if __name__ == "__main__":

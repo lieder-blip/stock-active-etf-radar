@@ -9,3 +9,4 @@ data/daily-run.stdout.log
 output/latest_report.json
 output/latest_report.md
 output/report_state.json
+output/ai_dispatch.json
