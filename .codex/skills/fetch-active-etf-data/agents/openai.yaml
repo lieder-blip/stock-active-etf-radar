@@ -1,0 +1,4 @@
+interface:
+  display_name: "Fetch Active ETF Data"
+  short_description: "Maintain official Taiwan active ETF data adapters"
+  default_prompt: "Use $fetch-active-etf-data to add or diagnose an official ETF holdings source."

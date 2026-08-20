@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+data/*.sqlite
+data/raw/
+data/sector_map.json
+data/run_logs/
+data/daily-run.stdout.log
+output/latest_report.json
+output/latest_report.md
+output/report_state.json

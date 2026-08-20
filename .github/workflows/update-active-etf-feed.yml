@@ -1,0 +1,109 @@
+name: Update Active ETF feed
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "47 20 * * 1-5"
+      timezone: "Asia/Taipei"
+    - cron: "47 21 * * 1-5"
+      timezone: "Asia/Taipei"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: active-etf-daily-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Restore sector-map cache
+        uses: actions/cache@v5
+        with:
+          path: data/sector_map.json
+          key: sector-map-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            sector-map-${{ runner.os }}-
+
+      - name: Rebuild SQLite from versioned history
+        shell: bash
+        run: |
+          if find history -type f -path "*/????/??/??.json" -print -quit 2>/dev/null | grep -q .; then
+            python -m active_etf_radar.cli rebuild-db-from-history
+          else
+            python -m active_etf_radar.cli init-db
+          fi
+
+      - name: Collect latest snapshots and backfill gaps
+        id: collect
+        shell: bash
+        run: |
+          set +e
+          python -m active_etf_radar.cli daily-run --max-backfills 20
+          collection_exit=$?
+          set -e
+          echo "exit_code=${collection_exit}" >> "$GITHUB_OUTPUT"
+          if [ "$collection_exit" -ne 0 ]; then
+            echo "::warning::daily-run was partial or failed; valid ETF snapshots will still be exported"
+          fi
+
+      - name: Export normalized history
+        run: python -m active_etf_radar.cli export-history
+
+      - name: Build report and public feed when comparison data exists
+        shell: bash
+        run: |
+          date_count=$(python -c "from pathlib import Path; from active_etf_radar.storage import list_dates; print(len(list_dates(Path('data/active_etf_history.sqlite'))))")
+          if [ "$date_count" -ge 2 ]; then
+            python -m active_etf_radar.cli build-report --skip-unchanged
+          else
+            echo "::notice::Only ${date_count} snapshot date is available; history will be committed and report generation will wait"
+          fi
+
+      - name: Run offline tests
+        run: |
+          python -m unittest discover -v
+          python -m compileall active_etf_radar tests
+
+      - name: Upload unattended-run diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: active-etf-run-${{ github.run_id }}
+          path: |
+            data/run_logs/
+            output/report_state.json
+            output/ai_dispatch.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Commit changed history and public feed
+        shell: bash
+        run: |
+          if [ -d history ]; then
+            git add -- history
+          fi
+          if [ -f public/latest_report.json ]; then
+            git add -- public/latest_report.json
+          fi
+          if git diff --cached --quiet; then
+            echo "No history or public-feed changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: update Active ETF feed"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

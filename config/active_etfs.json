@@ -1,0 +1,38 @@
+{
+  "market": "TW",
+  "scope": "taiwan_equity_active_etf",
+  "etfs": [
+    {
+      "code": "00981A",
+      "name": "統一台股增長",
+      "source": {
+        "provider": "ezmoney",
+        "fund_code": "49YTW"
+      }
+    },
+    {
+      "code": "00982A",
+      "name": "群益台灣強棒",
+      "source": {
+        "provider": "capital",
+        "fund_id": 399
+      }
+    },
+    {
+      "code": "00984A",
+      "name": "安聯台灣高息",
+      "source": {
+        "provider": "allianz",
+        "fund_no": "E0001"
+      }
+    },
+    {
+      "code": "00993A",
+      "name": "安聯台灣",
+      "source": {
+        "provider": "allianz",
+        "fund_no": "E0002"
+      }
+    }
+  ]
+}
