@@ -2,14 +2,9 @@ name: Update Active ETF feed
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "47 20 * * 1-5"
-      timezone: "Asia/Taipei"
-    - cron: "47 21 * * 1-5"
-      timezone: "Asia/Taipei"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: active-etf-daily-update
@@ -88,22 +83,3 @@ jobs:
             output/ai_dispatch.json
           if-no-files-found: ignore
           retention-days: 14
-
-      - name: Commit changed history and public feed
-        shell: bash
-        run: |
-          if [ -d history ]; then
-            git add -- history
-          fi
-          if [ -f public/latest_report.json ]; then
-            git add -- public/latest_report.json
-          fi
-          if git diff --cached --quiet; then
-            echo "No history or public-feed changes"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "data: update Active ETF feed"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
