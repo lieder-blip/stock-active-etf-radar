@@ -4,6 +4,11 @@
 
 本專案不做自動交易，也不直接產生買賣建議。它每天整理主動式 ETF 的官方持股揭露，觀察整體曝險、跨 ETF 同步加減碼、產業輪動與風險狀態。
 
+> [!IMPORTANT]
+> **本專案已於 2026-08-21 停止自動更新。** 00981A（主動統一台股增長）是本專案追蹤標的中規模最大的主動式 ETF，但統一投信公開網站會對無人值守的標準 HTTP client 回傳 WAF/self-redirect，無法穩定自動取得持股。官方 XLSX 雖可由瀏覽器手動下載，仍需要每天人工操作，而且查詢當日取得的是前一個持股日資料，無法滿足本專案「完整、當日、全自動」的目標。缺少 00981A 時，跨 ETF 共識、產業輪動及風險狀態都可能失真，因此 GitHub 排程與自動提交功能均已停用。
+>
+> 程式碼與既有歷史資料僅供研究及保留成果；`public/latest_report.json` 不再保證更新，不能視為即時資料。只有在統一投信提供允許自動存取的正式來源，或取得合法、穩定且完成日期驗證的授權資料源後，才考慮恢復專案。
+
 ## 資料流程
 
 ```text
@@ -198,16 +203,9 @@ if (-not $dispatch.should_invoke_ai) {
 
 ### GitHub Actions
 
-`.github/workflows/update-active-etf-feed.yml` 提供 GitHub-hosted unattended workflow：台北時間週一至週五 20:47 主跑、21:47 補跑，也支援手動 `workflow_dispatch`。它會從 `history/` 重建 SQLite、執行 `daily-run`、保留 partial 成功、匯出文字歷史、建立公開 feed、跑離線測試，最後只 commit `history/` 與 `public/latest_report.json`。
+自動化已停用。`.github/workflows/update-active-etf-feed.yml` 已移除 `schedule`，repository contents 權限設為唯讀，且不包含 `git commit` 或 `git push`。保留 `workflow_dispatch` 只供維護者人工診斷；手動執行產生的結果不會寫回 repository。
 
-使用前在 GitHub repository 設定：
-
-1. Actions 必須啟用。
-2. `Settings → Actions → General → Workflow permissions` 允許 workflow 寫入 repository contents。
-3. 若 default branch 有 protection rule，必須允許 `github-actions[bot]` 推送，或改成由 workflow 建 PR。
-4. 先手動執行一次 workflow，檢查群益／安聯 live API、commit 權限及 artifact；不要只等第一次 schedule。
-
-第一次執行若只有一個快照日期，只會保存 history，不會捏造 1D 報告；第二個有效日期後才建立 feed。統一投信 WAF 仍會讓 collection 顯示 partial，但不阻斷其他三檔。sector map 透過 Actions cache 延續七天快取；cache 失效時仍可由官方 TWSE 頁面重建。
+下方公開網址僅保留既有成果，不再保證每日更新：
 
 公開 repo 的固定網址為：
 
